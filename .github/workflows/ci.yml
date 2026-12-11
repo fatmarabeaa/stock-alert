@@ -1,0 +1,23 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet build -c Release
+      - run: dotnet test -c Release --no-build
+  images:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [Api, OutboxWorker, Engine, Simulator]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile --build-arg PROJECT=${{ matrix.project }} .

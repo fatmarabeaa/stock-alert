@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/Api.csproj" />
+    <Project Path="src/Engine/Engine.csproj" />
+    <Project Path="src/OutboxWorker/OutboxWorker.csproj" />
+    <Project Path="src/Shared/Shared.csproj" />
+    <Project Path="src/Simulator/Simulator.csproj" />
+  </Folder>
+</Solution>

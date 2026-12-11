@@ -1,0 +1,69 @@
+name: stock-alert
+
+x-app-env: &app-env
+  ConnectionStrings__Sql: "Server=sqlserver;Database=StockAlert;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+  ConnectionStrings__Redis: "redis:6379,abortConnect=false"
+
+x-app: &app
+  profiles: ["app"]
+  restart: unless-stopped
+  environment: *app-env
+  depends_on:
+    db-init: { condition: service_completed_successfully }
+    redis: { condition: service_started }
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?copy .env.example to .env}
+    ports: ["1433:1433"]
+    volumes: ["sql-data:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
+      interval: 10s
+      retries: 12
+      start_period: 20s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver: { condition: service_healthy }
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-S", "sqlserver", "-U", "sa", "-Q", "IF DB_ID('StockAlert') IS NULL CREATE DATABASE StockAlert"]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  api:
+    <<: *app
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: Api } }
+    ports: ["8080:8080"]
+
+  outbox-worker:
+    <<: *app
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: OutboxWorker } }
+
+  engine:
+    <<: *app
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: Engine } }
+
+  simulator:
+    <<: *app
+    build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: Simulator } }
+    environment:
+      <<: *app-env
+      Simulator__RatePerSecond: "2000"
+      Simulator__SymbolCount: "5000"
+
+volumes:
+  sql-data:
+  redis-data:
