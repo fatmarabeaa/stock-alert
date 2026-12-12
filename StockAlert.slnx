@@ -1,9 +1,15 @@
 <Solution>
+  <Folder Name="/loadtests/">
+    <Project Path="loadtests/LoadTests/LoadTests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Api/Api.csproj" />
     <Project Path="src/Engine/Engine.csproj" />
     <Project Path="src/OutboxWorker/OutboxWorker.csproj" />
     <Project Path="src/Shared/Shared.csproj" />
     <Project Path="src/Simulator/Simulator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shared.Tests/Shared.Tests.csproj" />
   </Folder>
 </Solution>
