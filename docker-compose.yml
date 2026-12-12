@@ -33,7 +33,8 @@ services:
       sqlserver: { condition: service_healthy }
     environment:
       SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
-    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-S", "sqlserver", "-U", "sa", "-Q", "IF DB_ID('StockAlert') IS NULL CREATE DATABASE StockAlert"]
+    volumes: ["./deploy/schema.sql:/schema.sql:ro"]
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-S", "sqlserver", "-U", "sa", "-I", "-i", "/schema.sql"]
 
   redis:
     image: redis:7-alpine
@@ -48,6 +49,9 @@ services:
     <<: *app
     build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: Api } }
     ports: ["8080:8080"]
+    environment:
+      <<: *app-env
+      Api__Mode: ${API_MODE:-outbox}                   # naive | outbox (T1)
 
   outbox-worker:
     <<: *app
@@ -56,14 +60,20 @@ services:
   engine:
     <<: *app
     build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: Engine } }
+    environment:
+      <<: *app-env
+      Engine__Matcher: ${ENGINE_MATCHER:-zset}         # hash | zset (T2)
+      Notifier__Idempotent: ${NOTIFIER_IDEMPOTENT:-true} # false | true (T3)
 
   simulator:
     <<: *app
     build: { context: ., dockerfile: deploy/Dockerfile, args: { PROJECT: Simulator } }
     environment:
       <<: *app-env
-      Simulator__RatePerSecond: "2000"
-      Simulator__SymbolCount: "5000"
+      Simulator__RatePerSecond: ${SIM_RATE:-2000}
+      Simulator__SymbolCount: ${SIM_SYMBOLS:-5000}
+      Simulator__HotSymbol: ${SIM_HOT_SYMBOL:-}         # e.g. AAPL for the T2 load test
+      Simulator__HotShare: ${SIM_HOT_SHARE:-0.5}
 
 volumes:
   sql-data:

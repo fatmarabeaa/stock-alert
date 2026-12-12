@@ -1,6 +1,15 @@
-@Api_HostAddress = http://localhost:5067
+@Api_HostAddress = http://localhost:8080
 
-GET {{Api_HostAddress}}/weatherforecast/
-Accept: application/json
+GET {{Api_HostAddress}}/health
 
 ###
+
+POST {{Api_HostAddress}}/api/alerts
+Content-Type: application/json
+Idempotency-Key: demo-1
+
+{ "user_id": 7, "symbol": "AAPL", "target_price": 190, "direction": "above" }
+
+###
+
+GET {{Api_HostAddress}}/api/alerts/1
